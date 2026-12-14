@@ -1,0 +1,1846 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#111522">
+  <title>The Little Arcade — 10 tiny games, one big arcade</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #f5f2ff;
+      --muted: #9c9bb6;
+      --night: #111522;
+      --violet: #a48aff;
+      --pink: #ff84c3;
+      --mint: #a5ffe3;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    * { box-sizing: border-box; }
+    html { min-height: 100%; background: var(--night); }
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      overflow-x: hidden;
+      color: var(--ink);
+      background:
+        radial-gradient(ellipse at 50% -23%, rgba(126, 104, 207, .2), transparent 62%),
+        var(--night);
+    }
+    button { font: inherit; }
+    button:focus-visible { outline: 2px solid var(--mint); outline-offset: 4px; }
+
+    .page { width: min(100% - 36px, 1000px); margin: 0 auto; padding: 20px 0 25px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; min-height: 42px; margin-bottom: 12px; }
+    .brand { display: flex; align-items: center; gap: 11px; font-size: 15px; font-weight: 750; letter-spacing: -.045em; }
+    .brand-mark { display: grid; width: 35px; height: 35px; place-items: center; border: 1px solid #625293; border-radius: 12px; background: linear-gradient(145deg, #a48aff, #6851b1); box-shadow: 0 5px 25px #8e6fff40; font-size: 18px; }
+    .brand small { display: block; margin-top: 2px; color: var(--muted); font-size: 9px; font-weight: 550; letter-spacing: .14em; text-transform: uppercase; }
+    .top-right { display: flex; align-items: center; gap: 10px; }
+    .best-chip, .icon-button { min-height: 34px; padding: 0 11px; border: 1px solid #303248; border-radius: 9px; background: #191c2b; color: #d7d1f6; font-size: 11px; }
+    .best-chip { display: flex; align-items: center; gap: 6px; color: #ffc96f; font-variant-numeric: tabular-nums; }
+    .icon-button { cursor: pointer; }
+    .icon-button:hover { border-color: #706296; background: #222238; }
+
+    .intro { display: flex; align-items: end; justify-content: space-between; gap: 18px; margin: 20px 1px 14px; }
+    .eyebrow { margin-bottom: 7px; color: var(--mint); font-size: 9px; font-weight: 720; letter-spacing: .21em; text-transform: uppercase; }
+    h1 { margin: 0; font-size: clamp(29px, 5vw, 43px); font-weight: 760; letter-spacing: -.075em; line-height: 1; }
+    h1 span { color: #b6a4ff; }
+    .intro-copy { max-width: 320px; margin: 0 0 2px; color: var(--muted); font-size: 11px; line-height: 1.65; }
+
+    .game-frame { position: relative; overflow: hidden; border: 1px solid #38374d; border-radius: 16px; background: #1a1b31; box-shadow: 0 22px 75px #06071180, 0 0 42px #9680ff0c; }
+    .hud { position: absolute; z-index: 1; top: 14px; right: 16px; left: 16px; display: flex; align-items: flex-start; justify-content: space-between; pointer-events: none; }
+    .hud-left, .hud-right { display: flex; gap: 8px; }
+    .hud-stat { min-width: 69px; padding: 8px 11px; border: 1px solid #ffffff1a; border-radius: 9px; background: #141627c7; backdrop-filter: blur(7px); }
+    .hud-label { color: #aaa7c3; font-size: 8px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+    .hud-number { margin-top: 3px; font-size: 15px; font-weight: 750; font-variant-numeric: tabular-nums; letter-spacing: -.04em; }
+    .hud-number.coin { color: #ffcd72; }
+    .game-size { position: relative; width: 100%; aspect-ratio: 16 / 9; }
+    canvas { display: block; width: 100%; height: 100%; }
+    .overlay { position: absolute; z-index: 2; inset: 0; display: grid; place-items: center; padding: 20px; background: #11132148; }
+    .overlay.hidden { display: none; }
+    .dialog { width: min(100%, 375px); padding: 25px 26px 23px; border: 1px solid #77729c67; border-radius: 18px; background: linear-gradient(150deg, #25243acc, #171927ed); box-shadow: 0 20px 60px #0809149c; text-align: center; backdrop-filter: blur(14px); }
+    .dialog-icon { display: grid; width: 56px; height: 56px; margin: 0 auto 13px; place-items: center; border: 1px solid #ffffff24; border-radius: 18px; background: #8c79e329; font-size: 29px; }
+    .dialog-kicker { color: var(--mint); font-size: 9px; font-weight: 750; letter-spacing: .2em; text-transform: uppercase; }
+    .dialog h2 { margin: 8px 0 8px; font-size: clamp(28px, 6vw, 37px); font-weight: 780; letter-spacing: -.07em; line-height: 1.05; }
+    .dialog h2 span { color: #b5a1ff; }
+    .dialog p { max-width: 300px; margin: 0 auto; color: #b4b1ca; font-size: 11px; line-height: 1.7; }
+    .start-button { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; gap: 10px; margin-top: 19px; padding: 0 23px; border: 0; border-radius: 10px; background: linear-gradient(115deg, #c0adff, #9380fa); box-shadow: 0 5px 24px #a48aff3d; color: #19142f; font-size: 12px; font-weight: 780; cursor: pointer; transition: transform .15s, box-shadow .15s; }
+    .start-button:hover { transform: translateY(-2px); box-shadow: 0 8px 30px #a48aff64; }
+    .dialog-hint { display: flex; justify-content: center; gap: 14px; margin-top: 15px; color: #a09db9; font-size: 9px; }
+    .keycap { display: inline-grid; min-width: 19px; height: 19px; margin-right: 4px; padding: 0 4px; place-items: center; border: 1px solid #ffffff30; border-radius: 5px; background: #ffffff10; color: #ece9fa; font: 9px ui-monospace, SFMono-Regular, Consolas, monospace; }
+
+    .mobile-controls { display: none; align-items: center; justify-content: space-between; padding: 10px 12px; border-top: 1px solid #ffffff12; background: #151728; }
+    .control-group { display: flex; gap: 9px; }
+    .touch-button { display: grid; width: 52px; height: 46px; place-items: center; border: 1px solid #ffffff20; border-radius: 12px; background: linear-gradient(145deg, #25273e, #1d2032); color: #f0ebff; font-size: 18px; font-weight: 800; touch-action: none; user-select: none; -webkit-user-select: none; }
+    .touch-button.jump { width: 79px; border-color: #8f7ade77; background: linear-gradient(145deg, #51447b, #342e54); color: #dbd2ff; font-size: 12px; letter-spacing: .06em; }
+    .touch-button:active { transform: translateY(1px); background: #484063; }
+    .help-strip { display: flex; justify-content: space-between; gap: 12px; padding: 12px 3px 0; color: #a09db5; font-size: 9px; }
+    .help-left, .help-right { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+    .hint { display: flex; align-items: center; gap: 4px; }
+    .hint kbd { display: inline-grid; min-width: 18px; height: 18px; padding: 0 4px; place-items: center; border: 1px solid #37364a; border-radius: 5px; background: #1b1c2a; color: #e0dcf1; font: 9px ui-monospace, SFMono-Regular, Consolas, monospace; }
+    .ad-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: center; justify-items: center; gap: 14px 8px; margin: 22px 0 0; }
+    .ad-slot { display: flex; max-width: 100%; align-items: center; justify-content: center; overflow: hidden; }
+    .ad-slot iframe { max-width: 100%; }
+    .ad-160x300, .ad-160x600 { grid-column: span 3; }
+    .ad-300x250, .ad-320x50, .ad-468x60 { grid-column: span 6; }
+    .ad-728x90, .ad-native { grid-column: 1 / -1; }
+    .smartlink { color: #b6a4ff; text-decoration: underline; text-underline-offset: 2px; }
+    .footer { margin-top: 16px; color: #797890; font-size: 9px; line-height: 1.65; text-align: center; }
+    .library { margin: 20px 1px 14px; }
+    .library-heading { display: flex; align-items: end; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+    .library-heading h2 { margin: 0; font-size: 14px; letter-spacing: -.035em; }
+    .library-heading p { margin: 0; color: var(--muted); font-size: 9px; }
+    .game-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+    .game-card { display: flex; min-width: 0; min-height: 69px; align-items: center; gap: 9px; padding: 10px; border: 1px solid #303248; border-radius: 10px; background: linear-gradient(140deg, #1d2032, #181a29); text-align: left; cursor: pointer; transition: transform .14s, border-color .14s, background .14s; }
+    .game-card:hover { transform: translateY(-2px); border-color: #726899; }
+    .game-card.selected { border-color: var(--card-color, #a48aff); background: color-mix(in srgb, var(--card-color, #a48aff) 12%, #1a1b2b); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--card-color, #a48aff) 20%, transparent); }
+    .game-icon { display: grid; width: 35px; height: 35px; flex: 0 0 35px; place-items: center; border: 1px solid color-mix(in srgb, var(--card-color, #a48aff) 30%, transparent); border-radius: 10px; background: color-mix(in srgb, var(--card-color, #a48aff) 12%, transparent); font-size: 17px; }
+    .game-info { min-width: 0; }
+    .game-name { display: block; overflow: hidden; font-size: 10px; font-weight: 720; text-overflow: ellipsis; white-space: nowrap; }
+    .game-type { display: block; overflow: hidden; margin-top: 4px; color: #a4a2bb; font-size: 8px; text-overflow: ellipsis; white-space: nowrap; }
+    .game-number { color: var(--card-color, #a48aff); font: 8px ui-monospace, SFMono-Regular, Consolas, monospace; }
+    .selected-banner { display: flex; align-items: center; gap: 7px; margin: 9px 2px 0; color: #aaa7c3; font-size: 9px; }
+    .selected-banner strong { color: var(--mint); font-weight: 650; }
+
+    @media (pointer: coarse), (max-width: 650px) {
+      .mobile-controls { display: flex; }
+      .intro-copy { max-width: 250px; }
+      .game-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+      .library-heading p { text-align: right; }
+      .game-card { min-height: 59px; padding: 8px; }
+      .game-icon { width: 31px; height: 31px; flex-basis: 31px; font-size: 15px; }
+      .game-name { font-size: 9px; }
+      .game-type { font-size: 7px; }
+      .ad-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+      .ad-160x300, .ad-160x600, .ad-300x250, .ad-320x50, .ad-468x60 { grid-column: span 3; }
+      .ad-728x90, .ad-native { grid-column: 1 / -1; }
+    }
+    @media (max-width: 520px) {
+      .page { width: min(100% - 22px, 1000px); padding-top: 12px; }
+      .topbar { margin-bottom: 7px; }
+      .brand { font-size: 13px; }
+      .brand-mark { width: 32px; height: 32px; }
+      .best-chip, .icon-button { min-height: 31px; padding: 0 8px; font-size: 10px; }
+      .intro { flex-direction: column; align-items: start; gap: 7px; margin-top: 12px; }
+      .intro-copy { max-width: 360px; }
+      .game-frame { border-radius: 12px; }
+      .hud { top: 8px; right: 8px; left: 8px; }
+      .hud-left, .hud-right { gap: 5px; }
+      .hud-stat { min-width: 52px; padding: 6px 7px; border-radius: 7px; }
+      .hud-label { font-size: 7px; }
+      .hud-number { font-size: 12px; }
+      .dialog { padding: 17px 17px 15px; border-radius: 14px; }
+      .dialog-icon { width: 42px; height: 42px; margin-bottom: 9px; border-radius: 13px; font-size: 22px; }
+      .dialog h2 { margin-top: 6px; font-size: 29px; }
+      .dialog p { font-size: 10px; }
+      .start-button { min-height: 39px; margin-top: 12px; font-size: 11px; }
+      .dialog-hint { margin-top: 10px; font-size: 8px; }
+      .help-strip { padding-top: 9px; font-size: 8px; }
+      .help-left, .help-right { gap: 7px; }
+    }
+    @media (max-width: 760px) {
+      .ad-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+      .ad-160x300, .ad-160x600 { grid-column: span 3; }
+      .ad-300x250, .ad-320x50, .ad-468x60 { grid-column: 1 / -1; }
+      .ad-728x90 { display: none; }
+    }
+    @media (max-width: 360px) {
+      .best-chip { gap: 3px; }
+      .help-strip { flex-direction: column; align-items: center; }
+      .mobile-controls { gap: 6px; padding-right: 6px; padding-left: 6px; }
+      .control-group { gap: 4px; }
+      .touch-button { width: 39px; height: 40px; }
+      .touch-button.jump { width: 64px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="topbar">
+      <div class="brand"><div class="brand-mark" aria-hidden="true">✦</div><div>THE LITTLE ARCADE<small>10 tiny games · one big arcade</small></div></div>
+      <div class="top-right">
+        <div class="best-chip" aria-label="Personal best"><span aria-hidden="true">★</span> BEST <span id="best-score">0</span></div>
+        <button class="icon-button" id="sound-button" type="button" aria-label="Turn sound on" title="Toggle sound">♫ OFF</button>
+      </div>
+    </header>
+    <section class="intro">
+      <div><div class="eyebrow">PICK A GAME. MAKE A HIGH SCORE.</div><h1>Choose your game.<br><span>Let’s play.</span></h1></div>
+      <p class="intro-copy">Ten original arcade adventures. Pick your favorite, learn the controls, and see how high you can score.</p>
+    </section>
+    <section class="library" aria-labelledby="library-title">
+      <div class="library-heading"><h2 id="library-title">THE GAME SHELF <span class="game-number">· 10 GAMES</span></h2><p>Choose any game to play</p></div>
+      <div class="game-grid" id="game-grid" role="group" aria-label="Choose an arcade game"></div>
+      <div class="selected-banner" id="selected-banner" aria-live="polite"></div>
+    </section>
+    <section class="game-frame" id="game-frame" aria-label="Arcade game">
+      <div class="game-size" id="game-size">
+        <canvas id="game" aria-label="Select a game to begin." role="img"></canvas>
+        <div class="hud" aria-live="polite">
+          <div class="hud-left">
+            <div class="hud-stat"><div class="hud-label" id="score-label">SCORE</div><div class="hud-number" id="score">000000</div></div>
+            <div class="hud-stat"><div class="hud-label" id="extra-label">STARS</div><div class="hud-number coin" id="stars">✦ 0</div></div>
+          </div>
+          <div class="hud-right">
+            <div class="hud-stat"><div class="hud-label" id="secondary-label">DISTANCE</div><div class="hud-number" id="distance">0 m</div></div>
+          </div>
+        </div>
+        <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
+          <div class="dialog">
+            <div class="dialog-icon" id="dialog-icon" aria-hidden="true">🌙</div>
+            <div class="dialog-kicker" id="dialog-kicker">A NEW LITTLE ADVENTURE</div>
+            <h2 id="dialog-title">Ready to <span>play?</span></h2>
+            <p id="dialog-copy">Choose one of the ten games above to get started.</p>
+            <button class="start-button" id="start-button" type="button">Let's play <span aria-hidden="true">→</span></button>
+            <div class="dialog-hint" id="dialog-hint"></div>
+          </div>
+        </div>
+      </div>
+      <div class="mobile-controls" aria-label="Touch controls">
+        <div class="control-group">
+          <button class="touch-button" type="button" data-control="left" aria-label="Move left">←</button>
+          <button class="touch-button" type="button" data-control="right" aria-label="Move right">→</button>
+          <button class="touch-button" type="button" data-control="up" aria-label="Move up">↑</button>
+          <button class="touch-button" type="button" data-control="down" aria-label="Move down">↓</button>
+        </div>
+        <button class="touch-button jump" type="button" data-control="action" aria-label="Jump or fire">JUMP ↑</button>
+      </div>
+    </section>
+    <div class="help-strip">
+      <div class="help-left" id="help-left"></div>
+      <div class="help-right"><span class="hint"><kbd>P</kbd> pause</span><span class="hint" id="help-touch">Tap the game to act</span></div>
+    </div>
+    <section class="ad-grid" aria-label="Sponsored advertisements">
+      <div class="ad-slot ad-728x90">
+        <script>
+          atOptions = {
+            'key' : 'd18e304e1954ff1b0dd55664f36dd064',
+            'format' : 'iframe',
+            'height' : 90,
+            'width' : 728,
+            'params' : {}
+          };
+        </script>
+        <script data-cfasync="false" src="https://bauval.org/22/d18e304e1954ff1b0dd55664f36dd064"></script>
+      </div>
+      <div class="ad-slot ad-160x300">
+        <script>
+          atOptions = {
+            'key' : 'b07d472d7b830c02144daff6b61250e5',
+            'format' : 'iframe',
+            'height' : 300,
+            'width' : 160,
+            'params' : {}
+          };
+        </script>
+        <script data-cfasync="false" src="https://bauval.org/22/b07d472d7b830c02144daff6b61250e5"></script>
+      </div>
+      <div class="ad-slot ad-160x600">
+        <script>
+          atOptions = {
+            'key' : '39ee5eac3dfb46624d518eb34fe512f5',
+            'format' : 'iframe',
+            'height' : 600,
+            'width' : 160,
+            'params' : {}
+          };
+        </script>
+        <script data-cfasync="false" src="https://bauval.org/22/39ee5eac3dfb46624d518eb34fe512f5"></script>
+      </div>
+      <div class="ad-slot ad-300x250">
+        <script>
+          atOptions = {
+            'key' : '30b7957c03b1396b4a52fc9939afb5c3',
+            'format' : 'iframe',
+            'height' : 250,
+            'width' : 300,
+            'params' : {}
+          };
+        </script>
+        <script data-cfasync="false" src="https://bauval.org/22/30b7957c03b1396b4a52fc9939afb5c3"></script>
+      </div>
+      <div class="ad-slot ad-320x50">
+        <script>
+          atOptions = {
+            'key' : '0f8f96b431d2738bd5297f474653908a',
+            'format' : 'iframe',
+            'height' : 50,
+            'width' : 320,
+            'params' : {}
+          };
+        </script>
+        <script data-cfasync="false" src="https://bauval.org/22/0f8f96b431d2738bd5297f474653908a"></script>
+      </div>
+      <div class="ad-slot ad-468x60">
+        <script>
+          atOptions = {
+            'key' : 'a4dd599a095931566dbffdf74366c82c',
+            'format' : 'iframe',
+            'height' : 60,
+            'width' : 468,
+            'params' : {}
+          };
+        </script>
+        <script data-cfasync="false" src="https://bauval.org/22/a4dd599a095931566dbffdf74366c82c"></script>
+      </div>
+      <div class="ad-slot ad-native">
+        <script async fetchpriority="high" data-cfasync="false" src="https://bauval.org/21/e1ba2e032a2f48cfa916685bec465a76"></script>
+        <div id="container-e1ba2e032a2f48cfa916685bec465a76"></div>
+      </div>
+    </section>
+    <footer class="footer">Ten original arcade games. No downloads or instructions from a mushroom required. <a class="smartlink" href="https://araplhn.org/4/873d3df40080d8dd03a580c3bab92de9" target="_blank" rel="noopener noreferrer">Sponsored link</a></footer>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+      var WIDTH = 960;
+      var HEIGHT = 540;
+      var GRAVITY = 1750;
+      var JUMP = -675;
+      var canvas = document.getElementById("game");
+      var context = canvas.getContext("2d");
+      var container = document.getElementById("game-size");
+      var overlay = document.getElementById("overlay");
+      var state = "ready";
+      var games = [
+        { id: "starhop", name: "Starhop", type: "Platformer", icon: "🌙", color: "#b59cff", description: "Run, jump between moonlit islands, scoop up the stars, and bounce sleepy slimes.", controls: "← → move · SPACE jump", mobileAction: "JUMP ↑", scoreLabel: "SCORE", extraLabel: "STARS", secondaryLabel: "DISTANCE" },
+        { id: "flap", name: "Cloud Dash", type: "One-button flyer", icon: "🐦", color: "#81dbff", description: "Tap to flap. Fly through the cloud gates without bumping into anything.", controls: "SPACE / tap to flap", mobileAction: "FLAP ↑", scoreLabel: "SCORE", extraLabel: "GATES", secondaryLabel: "BEST" },
+        { id: "snake", name: "Neon Snake", type: "Snake", icon: "🐍", color: "#76f1ae", description: "Guide your glowing snake to the fruit. It gets longer with every bite.", controls: "ARROW KEYS to turn", mobileAction: "GO", scoreLabel: "SCORE", extraLabel: "LENGTH", secondaryLabel: "LEVEL" },
+        { id: "invaders", name: "Star Invaders", type: "Space shooter", icon: "👾", color: "#ff9cda", description: "Defend your little corner of the galaxy. Move, aim, and clear every wave.", controls: "← → move · SPACE fire", mobileAction: "FIRE ✦", scoreLabel: "SCORE", extraLabel: "WAVE", secondaryLabel: "LIVES" },
+        { id: "maze", name: "Moon Maze", type: "Maze chase", icon: "🌀", color: "#ffd273", description: "Find every glowing moon crumb before the sleepy ghost catches up.", controls: "ARROW KEYS to move", mobileAction: "GO", scoreLabel: "SCORE", extraLabel: "MOONS", secondaryLabel: "LIVES" },
+        { id: "breaker", name: "Crystal Breaker", type: "Brick breaker", icon: "💎", color: "#8df0e8", description: "Bounce the starlight ball and shatter every crystal. Don't drop it!", controls: "← → move paddle", mobileAction: "MOVE", scoreLabel: "SCORE", extraLabel: "CRYSTALS", secondaryLabel: "LIVES" },
+        { id: "pong", name: "Pocket Pong", type: "Arcade tennis", icon: "🏓", color: "#ffe083", description: "One paddle, one bouncing star, one very determined computer opponent.", controls: "↑ ↓ move paddle", mobileAction: "MOVE", scoreLabel: "YOU", extraLabel: "RALLY", secondaryLabel: "FIRST TO 7" },
+        { id: "catcher", name: "Star Catcher", type: "Catch & dodge", icon: "🧺", color: "#ffb17f", description: "Catch the falling stardrops with your basket. Let the rocks fall past!", controls: "← → move basket", mobileAction: "MOVE", scoreLabel: "SCORE", extraLabel: "STARS", secondaryLabel: "LIVES" },
+        { id: "dodge", name: "Meteor Shower", type: "Endless dodger", icon: "☄️", color: "#ff858a", description: "Steer your spaceship through a very inconsiderate meteor shower.", controls: "ARROW KEYS to steer", mobileAction: "STEER", scoreLabel: "SCORE", extraLabel: "TIME", secondaryLabel: "SHIELDS" },
+        { id: "lander", name: "Moon Lander", type: "Space landing", icon: "🚀", color: "#bcadff", description: "Easy does it. Tilt and fire your thrusters to land on the little moon pad.", controls: "← → tilt · ↑ / SPACE thrust", mobileAction: "THRUST", scoreLabel: "SCORE", extraLabel: "FUEL", secondaryLabel: "ALTITUDE" }
+      ];
+      var selectedGame = games[0];
+      var mode = {};
+      var player;
+      var platforms = [];
+      var gems = [];
+      var slimes = [];
+      var particles = [];
+      var cameraX = 0;
+      var generatedTo = 0;
+      var score = 0;
+      var collected = 0;
+      var best = 0;
+      var runTime = 0;
+      var worldSpeed = 275;
+      var coyote = 0;
+      var jumpBuffer = 0;
+      var shake = 0;
+      var lastFrame = 0;
+      var animationId = 0;
+      var facing = 1;
+      var audio = null;
+      var soundOn = false;
+      var held = { left: false, right: false, up: false, down: false };
+      var actionHeld = false;
+      var clouds = [];
+      var backgroundStars = [];
+      var touchActive = false;
+
+      function loadBest(gameId) {
+        try {
+          var key = gameId === "starhop" ? "starhop-best" : "arcade-best-" + gameId;
+          return Number(localStorage.getItem(key)) || 0;
+        } catch (error) {
+          return 0;
+        }
+      }
+
+      function saveBest(gameId, value) {
+        try {
+          var key = gameId === "starhop" ? "starhop-best" : "arcade-best-" + gameId;
+          localStorage.setItem(key, String(value));
+        } catch (error) {
+          return;
+        }
+      }
+
+      function renderLibrary() {
+        var grid = document.getElementById("game-grid");
+        grid.innerHTML = "";
+        games.forEach(function (game, index) {
+          var button = document.createElement("button");
+          button.type = "button";
+          button.className = "game-card" + (game.id === selectedGame.id ? " selected" : "");
+          button.setAttribute("aria-pressed", game.id === selectedGame.id ? "true" : "false");
+          button.setAttribute("aria-label", "Play " + game.name + ", " + game.type);
+          button.style.setProperty("--card-color", game.color);
+          button.innerHTML = '<span class="game-icon" aria-hidden="true">' + game.icon + '</span><span class="game-info"><span class="game-name">' + game.name + '</span><span class="game-type"><span class="game-number">' + String(index + 1).padStart(2, "0") + '</span> · ' + game.type + '</span></span>';
+          button.addEventListener("click", function () { selectGame(game); });
+          grid.appendChild(button);
+        });
+      }
+
+      function selectGame(game) {
+        if (state === "running") state = "ready";
+        cancelAnimationFrame(animationId);
+        selectedGame = game;
+        best = loadBest(game.id);
+        document.getElementById("best-score").textContent = best.toLocaleString();
+        document.getElementById("game-frame").setAttribute("aria-label", game.name + " arcade game");
+        canvas.setAttribute("aria-label", game.name + ". " + game.controls + ".");
+        document.getElementById("selected-banner").innerHTML = '<strong>' + game.icon + " " + game.name + "</strong><span>— " + game.description + "</span>";
+        document.getElementById("score-label").textContent = game.scoreLabel;
+        document.getElementById("extra-label").textContent = game.extraLabel;
+        document.getElementById("secondary-label").textContent = game.secondaryLabel;
+        document.querySelector('[data-control="action"]').textContent = game.mobileAction;
+        document.getElementById("dialog-icon").textContent = game.icon;
+        document.getElementById("dialog-kicker").textContent = "GAME " + String(games.indexOf(game) + 1).padStart(2, "0") + " OF 10 · " + game.type.toUpperCase();
+        document.getElementById("dialog-title").innerHTML = "Let’s play <span>" + game.name + "!</span>";
+        document.getElementById("dialog-copy").textContent = game.description;
+        document.getElementById("dialog-hint").textContent = game.controls;
+        document.getElementById("start-button").innerHTML = 'Play ' + game.name + ' <span aria-hidden="true">→</span>';
+        var detailParts = game.controls.split(" · ");
+        document.getElementById("help-left").innerHTML = detailParts.map(function (part) {
+          return '<span class="hint">' + part.replace(/([A-Z←→↑↓]+)/g, "<kbd>$1</kbd>") + '</span>';
+        }).join("");
+        document.getElementById("score").textContent = "000000";
+        document.getElementById("stars").textContent = game.id === "pong" ? "0 - 0" : "✦ 0";
+        document.getElementById("distance").textContent = "0";
+        held.left = false;
+        held.right = false;
+        held.up = false;
+        held.down = false;
+        actionHeld = false;
+        renderLibrary();
+        initMode();
+        if (state !== "running") {
+          state = "ready";
+          overlay.classList.remove("hidden");
+          draw();
+        }
+      }
+
+      renderLibrary();
+
+      function resize() {
+        var dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = WIDTH * dpr;
+        canvas.height = HEIGHT * dpr;
+        context.setTransform(dpr, 0, 0, dpr, 0, 0);
+        draw();
+      }
+
+      function makeBackground() {
+        clouds = [];
+        backgroundStars = [];
+        for (var i = 0; i < 13; i++) {
+          clouds.push({ x: (i * 181 + 45) % 1330, y: 58 + ((i * 97) % 260), scale: .58 + (i % 4) * .17 });
+        }
+        for (var j = 0; j < 80; j++) {
+          backgroundStars.push({ x: (j * 137 + 21) % WIDTH, y: (j * 79 + 19) % 385, size: .7 + (j % 4) * .48, phase: j * 1.71 });
+        }
+      }
+
+      function addPlatform(x, y, width, opening) {
+        var platform = { x: x, y: y, width: width, opening: !!opening };
+        platforms.push(platform);
+        if (!opening && Math.random() > .11) {
+          var count = 2 + Math.floor(Math.random() * 3);
+          for (var i = 0; i < count; i++) {
+            gems.push({
+              x: x + width * (.38 + i * .12),
+              y: y - 59 - Math.sin(i / Math.max(1, count - 1) * Math.PI) * 24,
+              collected: false,
+              phase: Math.random() * Math.PI * 2
+            });
+          }
+        }
+        if (!opening && width > 285 && Math.random() > .48) {
+          slimes.push({
+            x: x + 145 + Math.random() * Math.max(10, width - 210),
+            y: y - 22,
+            left: x + 36,
+            right: x + width - 38,
+            speed: 35 + Math.random() * 27,
+            dir: Math.random() > .5 ? 1 : -1,
+            alive: true,
+            phase: Math.random() * 5
+          });
+        }
+        return platform;
+      }
+
+      function generateWorld() {
+        platforms = [];
+        gems = [];
+        slimes = [];
+        particles = [];
+        var first = addPlatform(0, 431, 610, false);
+        generatedTo = first.x + first.width;
+        var previousY = first.y;
+        while (generatedTo < 2250) generateChunk();
+      }
+
+      function generateChunk() {
+        var gap = 82 + Math.random() * 50 + Math.min(runTime * 1.25, 30);
+        var width = 250 + Math.random() * 145;
+        var step = Math.floor(Math.random() * 3) - 1;
+        var heightChange = step === -1 ? 18 + Math.random() * 30 : step === 1 ? -(18 + Math.random() * 30) : (Math.random() - .5) * 13;
+        var y = Math.max(323, Math.min(449, (platforms.length ? platforms[platforms.length - 1].y : 431) + heightChange));
+        generatedTo += gap;
+        var isGap = Math.random() < .19 && runTime > 3.5;
+        var platform = addPlatform(generatedTo, y, width, false);
+        if (isGap) {
+          platform.opening = true;
+          platform.width = Math.min(width, 120 + Math.random() * 65);
+          addPlatform(generatedTo + platform.width + 105, y - 8 + Math.random() * 22, Math.max(195, width - platform.width + 60), false);
+          generatedTo += platform.width + 105 + Math.max(195, width - platform.width + 60);
+        } else {
+          generatedTo += width;
+        }
+      }
+
+      function startGame() {
+        if (state === "running") return;
+        score = 0;
+        collected = 0;
+        runTime = 0;
+        cameraX = 0;
+        worldSpeed = 275;
+        shake = 0;
+        jumpBuffer = 0;
+        coyote = 0;
+        held = { left: false, right: false, up: false, down: false };
+        actionHeld = false;
+        best = loadBest(selectedGame.id);
+        initMode();
+        state = "running";
+        overlay.classList.add("hidden");
+        lastFrame = performance.now();
+        cancelAnimationFrame(animationId);
+        animationId = requestAnimationFrame(loop);
+      }
+
+      function openOverlay(kind) {
+        overlay.classList.remove("hidden");
+        held = { left: false, right: false, up: false, down: false };
+        actionHeld = false;
+        if (kind === "over") {
+          document.getElementById("dialog-icon").textContent = mode.won ? "🏆" : selectedGame.icon;
+          document.getElementById("dialog-kicker").textContent = mode.newBest ? "A NEW PERSONAL BEST!" : (mode.won ? "LEVEL COMPLETE" : selectedGame.type.toUpperCase());
+          document.getElementById("dialog-title").textContent = mode.won ? "You did it!" : "Game over!";
+          document.getElementById("dialog-copy").textContent = selectedGame.name + ": " + score.toLocaleString() + " points. " + (mode.message || "Give it another go and beat your best!");
+          document.getElementById("start-button").innerHTML = 'Play again <span aria-hidden="true">↻</span>';
+        } else if (kind === "pause") {
+          document.getElementById("dialog-icon").textContent = "⏸";
+          document.getElementById("dialog-kicker").textContent = "TAKE YOUR TIME";
+          document.getElementById("dialog-title").textContent = "Game paused.";
+          document.getElementById("dialog-copy").textContent = "Take a breather. Your game will be right here when you’re ready.";
+          document.getElementById("start-button").innerHTML = 'Keep playing <span aria-hidden="true">→</span>';
+        }
+      }
+
+      function pauseGame() {
+        if (state !== "running") return;
+        state = "paused";
+        openOverlay("pause");
+        draw();
+      }
+
+      function resumeGame() {
+        if (state !== "paused") {
+          startGame();
+          return;
+        }
+        state = "running";
+        overlay.classList.add("hidden");
+        lastFrame = performance.now();
+        animationId = requestAnimationFrame(loop);
+      }
+
+      function initMode() {
+        mode = { won: false, message: "", time: 0, invulnerable: 0 };
+        player = null;
+        platforms = [];
+        gems = [];
+        slimes = [];
+        particles = [];
+        if (selectedGame.id === "starhop") {
+          generateWorld();
+          player = {
+            x: 104, y: 431 - 35, w: 29, h: 35, vx: 0, vy: 0,
+            grounded: true, invulnerable: 0, anim: 0, squash: 0, alive: true
+          };
+        } else if (selectedGame.id === "flap") {
+          mode = { bird: { x: 248, y: 255, vy: 0, radius: 15 }, gates: [], gateTimer: .3, gatesPassed: 0, time: 0, won: false, message: "" };
+        } else if (selectedGame.id === "snake") {
+          mode = { cols: 26, rows: 18, cell: 21, x: 207, y: 81, body: [{ x: 12, y: 9 }, { x: 11, y: 9 }, { x: 10, y: 9 }], dir: { x: 1, y: 0 }, nextDir: { x: 1, y: 0 }, food: null, timer: 0, speed: .145, time: 0, won: false, message: "" };
+          placeSnakeFood();
+        } else if (selectedGame.id === "invaders") {
+          mode = { shipX: WIDTH / 2, bullets: [], enemyBullets: [], aliens: [], alienDir: 1, fireTimer: 0, enemyFire: .8, lives: 3, invulnerable: 0, wave: 1, time: 0, won: false, message: "" };
+          spawnAliens();
+        } else if (selectedGame.id === "maze") {
+          initMaze();
+        } else if (selectedGame.id === "breaker") {
+          mode = { paddleX: WIDTH / 2, ballX: WIDTH / 2, ballY: 430, ballVX: 235, ballVY: -280, bricks: [], lives: 3, time: 0, won: false, message: "" };
+          for (var row = 0; row < 5; row++) {
+            for (var col = 0; col < 9; col++) mode.bricks.push({ x: 150 + col * 74, y: 94 + row * 32, w: 65, h: 21, color: ["#a58bff", "#72d3ff", "#ff8fc9", "#ffd273", "#89e7bb"][row] });
+          }
+        } else if (selectedGame.id === "pong") {
+          mode = { paddleY: HEIGHT / 2, aiY: HEIGHT / 2, ballX: WIDTH / 2, ballY: HEIGHT / 2, ballVX: 340, ballVY: 150, enemyScore: 0, time: 0, won: false, message: "" };
+        } else if (selectedGame.id === "catcher") {
+          mode = { basketX: WIDTH / 2, objects: [], spawn: .3, lives: 3, time: 0, won: false, message: "" };
+        } else if (selectedGame.id === "dodge") {
+          mode = { shipX: WIDTH / 2, shipY: HEIGHT - 85, meteors: [], spawn: .2, lives: 3, invulnerable: 0, time: 0, won: false, message: "" };
+        } else if (selectedGame.id === "lander") {
+          mode = { x: WIDTH / 2, y: 100, vx: 0, vy: 0, angle: 0, fuel: 100, time: 0, won: false, message: "" };
+        }
+      }
+
+      function endMode(won, message) {
+        if (state !== "running") return;
+        state = "over";
+        mode.won = !!won;
+        mode.message = message || "";
+        mode.newBest = score > best;
+        if (mode.newBest) {
+          best = score;
+          saveBest(selectedGame.id, best);
+          document.getElementById("best-score").textContent = best.toLocaleString();
+        }
+        playTone(won ? 680 : 155, won ? .2 : .25, "triangle", .045);
+        draw();
+        window.setTimeout(function () { if (state === "over") openOverlay("over"); }, 280);
+      }
+
+      function pressJump() {
+        if (state !== "running") return;
+        jumpBuffer = .15;
+        playTone(480, .055, "sine", .025);
+      }
+
+      function playTone(frequency, duration, type, volume) {
+        if (!soundOn) return;
+        try {
+          if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+          if (audio.state === "suspended") audio.resume();
+          var oscillator = audio.createOscillator();
+          var gain = audio.createGain();
+          oscillator.type = type || "sine";
+          oscillator.frequency.setValueAtTime(frequency, audio.currentTime);
+          gain.gain.setValueAtTime(volume || .035, audio.currentTime);
+          gain.gain.exponentialRampToValueAtTime(.001, audio.currentTime + duration);
+          oscillator.connect(gain);
+          gain.connect(audio.destination);
+          oscillator.start();
+          oscillator.stop(audio.currentTime + duration);
+        } catch (error) {
+          soundOn = false;
+          document.getElementById("sound-button").textContent = "♫ OFF";
+          document.getElementById("sound-button").setAttribute("aria-label", "Turn sound on");
+        }
+      }
+
+      function burst(x, y, color, count) {
+        for (var i = 0; i < count; i++) {
+          var angle = Math.random() * Math.PI * 2;
+          var speed = 35 + Math.random() * 180;
+          particles.push({
+            x: x, y: y, vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 30,
+            life: .35 + Math.random() * .52,
+            maxLife: .87, size: 2 + Math.random() * 4, color: color
+          });
+        }
+      }
+
+      function intersects(a, b, padding) {
+        padding = padding || 0;
+        return a.x + padding < b.x + b.w - padding &&
+          a.x + a.w - padding > b.x + padding &&
+          a.y + padding < b.y + b.h - padding &&
+          a.y + a.h - padding > b.y + padding;
+      }
+
+      function die() {
+        if (player.invulnerable > 0) return;
+        player.alive = false;
+        state = "over";
+        shake = .3;
+        burst(player.x + player.w / 2, player.y + player.h / 2, "#c8a9ff", 22);
+        playTone(155, .25, "triangle", .045);
+        score = Math.max(0, Math.round(score));
+        mode.newBest = score > best;
+        if (score > best) {
+          best = score;
+          saveBest(selectedGame.id, best);
+          document.getElementById("best-score").textContent = best.toLocaleString();
+        }
+        draw();
+        window.setTimeout(function () { if (state === "over") openOverlay("over"); }, 520);
+      }
+
+      function updateStarhop(dt) {
+        runTime += dt;
+        worldSpeed = Math.min(355, 275 + runTime * 3.5);
+        jumpBuffer = Math.max(0, jumpBuffer - dt);
+        coyote = player.grounded ? .115 : Math.max(0, coyote - dt);
+        player.invulnerable = Math.max(0, player.invulnerable - dt);
+        player.squash = Math.max(0, player.squash - dt * 3);
+
+        var inputX = (held.right ? 1 : 0) - (held.left ? 1 : 0);
+        if (inputX) {
+          player.vx += inputX * 1900 * dt;
+          facing = inputX;
+        } else {
+          player.vx *= Math.pow(.001, dt);
+        }
+        player.vx = Math.max(-worldSpeed * .78, Math.min(worldSpeed * 1.18, player.vx));
+        if (player.grounded && !inputX) player.vx = Math.max(player.vx, worldSpeed * .68);
+
+        if (jumpBuffer > 0 && coyote > 0) {
+          player.vy = JUMP;
+          player.grounded = false;
+          coyote = 0;
+          jumpBuffer = 0;
+          player.squash = 1;
+          burst(player.x + player.w / 2, player.y + player.h, "#bdb1ff", 4);
+          playTone(620, .1, "sine", .028);
+        }
+        player.vy = Math.min(1100, player.vy + GRAVITY * dt);
+        var previousY = player.y;
+        player.x += player.vx * dt;
+        player.y += player.vy * dt;
+        player.anim += dt * Math.min(13, 5 + Math.abs(player.vx) * .022);
+
+        if (player.x < cameraX + 30) {
+          player.x = cameraX + 30;
+          player.vx = 0;
+        }
+
+        player.grounded = false;
+        if (player.vy >= 0) {
+          for (var p = 0; p < platforms.length; p++) {
+            var platform = platforms[p];
+            var overlapsX = player.x + player.w > platform.x + 5 && player.x + 4 < platform.x + platform.width - 4;
+            var crossedTop = previousY + player.h <= platform.y + 8 && player.y + player.h >= platform.y;
+            if (overlapsX && crossedTop && !platform.opening) {
+              player.y = platform.y - player.h;
+              player.vy = 0;
+              player.grounded = true;
+              break;
+            }
+          }
+        }
+
+        for (var g = 0; g < gems.length; g++) {
+          var gem = gems[g];
+          if (gem.collected) continue;
+          var bobY = Math.sin(runTime * 3.1 + gem.phase) * 4;
+          if (player.x < gem.x + 14 && player.x + player.w > gem.x - 14 &&
+              player.y < gem.y + bobY + 15 && player.y + player.h > gem.y + bobY - 15) {
+            gem.collected = true;
+            collected++;
+            score += 100;
+            burst(gem.x, gem.y + bobY, "#ffda79", 9);
+            playTone(770 + Math.min(collected * 20, 350), .14, "sine", .03);
+          }
+        }
+
+        for (var e = 0; e < slimes.length; e++) {
+          var slime = slimes[e];
+          if (!slime.alive) continue;
+          slime.x += slime.dir * slime.speed * dt;
+          slime.phase += dt * 5;
+          if (slime.x < slime.left || slime.x > slime.right) slime.dir *= -1;
+          var slimeBox = { x: slime.x, y: slime.y - 20, w: 31, h: 23 };
+          if (player.invulnerable <= 0 && intersects(player, slimeBox, 5)) {
+            var fallingOntoSlime = player.vy > 100 && previousY + player.h <= slimeBox.y + 13;
+            if (fallingOntoSlime) {
+              slime.alive = false;
+              player.y = slimeBox.y - player.h;
+              player.vy = JUMP * .61;
+              player.grounded = false;
+              player.squash = .6;
+              score += 250;
+              burst(slime.x + 15, slime.y - 10, "#a5ffe3", 12);
+              playTone(310, .11, "triangle", .04);
+            } else {
+              die();
+              if (state !== "running") return;
+            }
+          }
+        }
+
+        cameraX = Math.max(0, player.x - 315);
+        score += dt * 17;
+        var cutoff = cameraX - 240;
+        platforms = platforms.filter(function (platform) { return platform.x + platform.width > cutoff; });
+        gems = gems.filter(function (gem) { return !gem.collected && gem.x > cutoff; });
+        slimes = slimes.filter(function (slime) { return slime.x > cutoff - 100 && slime.alive; });
+        while (generatedTo < cameraX + WIDTH * 2.3) generateChunk();
+
+        for (var i = particles.length - 1; i >= 0; i--) {
+          var particle = particles[i];
+          particle.life -= dt;
+          particle.vy += 360 * dt;
+          particle.x += particle.vx * dt;
+          particle.y += particle.vy * dt;
+          if (particle.life <= 0) particles.splice(i, 1);
+        }
+        shake = Math.max(0, shake - dt);
+        if (player.y > HEIGHT + 140) {
+          die();
+          return;
+        }
+        updateHUD();
+      }
+
+      function placeSnakeFood() {
+        var empty = [];
+        for (var y = 0; y < mode.rows; y++) {
+          for (var x = 0; x < mode.cols; x++) {
+            if (!mode.body.some(function (part) { return part.x === x && part.y === y; })) empty.push({ x: x, y: y });
+          }
+        }
+        mode.food = empty[Math.floor(Math.random() * empty.length)];
+      }
+
+      function spawnAliens() {
+        mode.aliens = [];
+        for (var row = 0; row < 5; row++) {
+          for (var col = 0; col < 9; col++) mode.aliens.push({ x: 215 + col * 62, y: 94 + row * 37, alive: true, row: row });
+        }
+      }
+
+      function initMaze() {
+        mode = { cols: 25, rows: 17, cell: 24, x: 180, y: 66, map: [], dots: [], ghosts: [], mx: 1, my: 1, direction: { x: 0, y: 0 }, timer: 0, ghostTimer: .35, power: 0, lives: 3, time: 0, won: false, message: "" };
+        for (var y = 0; y < mode.rows; y++) {
+          var row = [];
+          for (var x = 0; x < mode.cols; x++) {
+            var wall = x === 0 || y === 0 || x === mode.cols - 1 || y === mode.rows - 1 ||
+              (x % 6 === 0 && y % 4 !== 0) || (y % 4 === 0 && x % 6 !== 0);
+            row.push(wall ? 1 : 0);
+            if (!wall && !(x === 1 && y === 1) && !(x === 23 && y === 15) && !(x === 23 && y === 1) && !(x === 1 && y === 15)) {
+              mode.dots.push({ x: x, y: y, power: (x === 12 && y === 8) || (x === 12 && y === 2) });
+            }
+          }
+          mode.map.push(row);
+        }
+        mode.ghosts = [
+          { x: 23, y: 15, color: "#ff899d" },
+          { x: 23, y: 1, color: "#8fe7ff" },
+          { x: 1, y: 15, color: "#ffb5e5" }
+        ];
+      }
+
+      function stepSnake() {
+        mode.dir = mode.nextDir;
+        var head = { x: mode.body[0].x + mode.dir.x, y: mode.body[0].y + mode.dir.y };
+        var eating = head.x === mode.food.x && head.y === mode.food.y;
+        var hitBody = mode.body.slice(0, eating ? mode.body.length : -1).some(function (part) { return part.x === head.x && part.y === head.y; });
+        if (head.x < 0 || head.x >= mode.cols || head.y < 0 || head.y >= mode.rows || hitBody) {
+          endMode(false, "Your snake got tangled up. Every fruit makes it longer!");
+          return;
+        }
+        mode.body.unshift(head);
+        if (eating) {
+          score += 100;
+          collected++;
+          playTone(680, .09, "sine", .03);
+          placeSnakeFood();
+          mode.speed = Math.max(.075, mode.speed - .0025);
+        } else {
+          mode.body.pop();
+        }
+        updateHUD();
+      }
+
+      function updateMaze(dt) {
+        mode.timer += dt;
+        mode.ghostTimer -= dt;
+        if (held.left) mode.direction = { x: -1, y: 0 };
+        else if (held.right) mode.direction = { x: 1, y: 0 };
+        else if (held.up) mode.direction = { x: 0, y: -1 };
+        else if (held.down) mode.direction = { x: 0, y: 1 };
+        if (mode.timer > .115) {
+          mode.timer = 0;
+          var nx = mode.mx + mode.direction.x;
+          var ny = mode.my + mode.direction.y;
+          if (mode.map[ny] && mode.map[ny][nx] !== 1) {
+            mode.mx = nx;
+            mode.my = ny;
+            for (var d = mode.dots.length - 1; d >= 0; d--) {
+              var dot = mode.dots[d];
+              if (dot.x === mode.mx && dot.y === mode.my) {
+                mode.dots.splice(d, 1);
+                collected++;
+                score += dot.power ? 100 : 10;
+                if (dot.power) mode.power = 7;
+                playTone(dot.power ? 820 : 620, .06, "sine", .025);
+              }
+            }
+            if (!mode.dots.length) { endMode(true, "You cleared every moon crumb. Maze master!"); return; }
+          }
+        }
+        if (mode.ghostTimer <= 0) {
+          mode.ghostTimer = Math.max(.105, .31 - mode.time * .001);
+          mode.ghosts.forEach(function (ghost) {
+            var options = [{ x: 0, y: -1 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }]
+              .filter(function (dir) { return mode.map[ghost.y + dir.y] && mode.map[ghost.y + dir.y][ghost.x + dir.x] === 0; });
+            if (!options.length) return;
+            options.sort(function (a, b) {
+              return (Math.abs(ghost.x + a.x - mode.mx) + Math.abs(ghost.y + a.y - mode.my)) -
+                (Math.abs(ghost.x + b.x - mode.mx) + Math.abs(ghost.y + b.y - mode.my));
+            });
+            var next = Math.random() < .72 ? options[0] : options[Math.floor(Math.random() * options.length)];
+            ghost.x += next.x;
+            ghost.y += next.y;
+            if (ghost.x === mode.mx && ghost.y === mode.my) {
+              if (mode.power > 0) {
+                ghost.x = 23; ghost.y = 15; score += 200; playTone(390, .11, "triangle", .03);
+              } else {
+                mode.lives--;
+                if (mode.lives <= 0) { endMode(false, "The ghosts got you. Collect every moon crumb and steer clear!"); return; }
+                mode.mx = 1; mode.my = 1;
+                playTone(180, .2, "triangle", .04);
+              }
+            }
+          });
+        }
+        mode.power = Math.max(0, mode.power - dt);
+        updateHUD();
+      }
+
+      function updateFlap(dt) {
+        var bird = mode.bird;
+        bird.vy = Math.min(560, bird.vy + 940 * dt);
+        bird.y += bird.vy * dt;
+        mode.gateTimer -= dt;
+        if (mode.gateTimer <= 0) {
+          mode.gateTimer = .92;
+          var gapY = 150 + Math.random() * 210;
+          mode.gates.push({ x: WIDTH + 35, gapY: gapY, gap: 166, scored: false });
+        }
+        for (var i = mode.gates.length - 1; i >= 0; i--) {
+          var gate = mode.gates[i];
+          gate.x -= 235 * dt;
+          var birdBox = { x: bird.x - 12, y: bird.y - 12, w: 24, h: 24 };
+          if (birdBox.x + birdBox.w > gate.x && birdBox.x < gate.x + 78 &&
+              (birdBox.y < gate.gapY - gate.gap / 2 || birdBox.y + birdBox.h > gate.gapY + gate.gap / 2)) {
+            endMode(false, "A little too close to the clouds. Tap to flap through the gates!");
+            return;
+          }
+          if (!gate.scored && gate.x + 78 < bird.x) {
+            gate.scored = true; mode.gatesPassed++; score += 100; playTone(760, .08, "sine", .03);
+          }
+          if (gate.x < -90) mode.gates.splice(i, 1);
+        }
+        if (bird.y < 43 || bird.y > 485) {
+          endMode(false, "The sky is bigger than it looks. Tap or press SPACE for another flap.");
+          return;
+        }
+        score += dt * 12;
+        updateHUD();
+      }
+
+      function updateSnake(dt) {
+        mode.time += dt;
+        mode.timer += dt;
+        if (mode.timer >= mode.speed) {
+          mode.timer %= mode.speed;
+          stepSnake();
+        }
+      }
+
+      function updateInvaders(dt) {
+        mode.time += dt;
+        mode.shipX += ((held.right ? 1 : 0) - (held.left ? 1 : 0)) * 390 * dt;
+        mode.shipX = Math.max(60, Math.min(WIDTH - 60, mode.shipX));
+        mode.fireTimer -= dt;
+        if (actionHeld && mode.fireTimer <= 0) {
+          mode.bullets.push({ x: mode.shipX, y: 458, vy: -600 });
+          mode.fireTimer = .19;
+          playTone(510, .04, "square", .016);
+        }
+        mode.aliens.forEach(function (alien) { if (alien.alive) alien.x += mode.alienDir * (30 + mode.wave * 7) * dt; });
+        var left = WIDTH, right = 0;
+        mode.aliens.forEach(function (alien) { if (alien.alive) { left = Math.min(left, alien.x); right = Math.max(right, alien.x); } });
+        if (left < 72 || right > WIDTH - 72) {
+          mode.alienDir *= -1;
+          mode.aliens.forEach(function (alien) { alien.y += 15; });
+        }
+        mode.enemyFire -= dt;
+        if (mode.enemyFire <= 0 && mode.aliens.some(function (a) { return a.alive; })) {
+          var active = mode.aliens.filter(function (a) { return a.alive; });
+          var shooter = active[Math.floor(Math.random() * active.length)];
+          mode.enemyBullets.push({ x: shooter.x, y: shooter.y + 13, vy: 245 + mode.wave * 13 });
+          mode.enemyFire = Math.max(.33, .95 - mode.wave * .08);
+        }
+        mode.bullets.forEach(function (bullet) { bullet.y += bullet.vy * dt; });
+        mode.enemyBullets.forEach(function (bullet) { bullet.y += bullet.vy * dt; });
+        for (var b = mode.bullets.length - 1; b >= 0; b--) {
+          var shot = mode.bullets[b];
+          var hit = mode.aliens.find(function (alien) { return alien.alive && Math.abs(alien.x - shot.x) < 20 && Math.abs(alien.y - shot.y) < 17; });
+          if (hit) { hit.alive = false; mode.bullets.splice(b, 1); score += 100; playTone(300, .06, "triangle", .025); }
+          else if (shot.y < 55) mode.bullets.splice(b, 1);
+        }
+        mode.invulnerable = Math.max(0, mode.invulnerable - dt);
+        if (mode.invulnerable <= 0 && mode.enemyBullets.some(function (bullet) { return Math.abs(bullet.x - mode.shipX) < 22 && bullet.y > 451 && bullet.y < 488; })) {
+          mode.enemyBullets = mode.enemyBullets.filter(function (bullet) { return !(Math.abs(bullet.x - mode.shipX) < 22 && bullet.y > 451 && bullet.y < 488); });
+          mode.lives--;
+          mode.invulnerable = .85;
+          burst(mode.shipX, 475, "#ff8fc9", 8);
+          if (!mode.lives) { endMode(false, "The aliens got through your shields. Protect Earth for one more wave!"); return; }
+        }
+        mode.enemyBullets = mode.enemyBullets.filter(function (bullet) { return bullet.y < HEIGHT; });
+        if (mode.aliens.some(function (alien) { return alien.alive && alien.y > 437; })) {
+          endMode(false, "The star invaders reached your ship. Clear the wave before they land!");
+          return;
+        }
+        if (!mode.aliens.some(function (alien) { return alien.alive; })) {
+          mode.wave++;
+          spawnAliens();
+          mode.alienDir *= -1;
+          mode.enemyFire = .55;
+        }
+        updateHUD();
+      }
+
+      function updateBreaker(dt) {
+        mode.time += dt;
+        mode.paddleX += ((held.right ? 1 : 0) - (held.left ? 1 : 0)) * 540 * dt;
+        mode.paddleX = Math.max(92, Math.min(WIDTH - 92, mode.paddleX));
+        mode.ballX += mode.ballVX * dt;
+        mode.ballY += mode.ballVY * dt;
+        if (mode.ballX < 56 || mode.ballX > WIDTH - 56) mode.ballVX *= -1;
+        if (mode.ballY < 65) mode.ballVY = Math.abs(mode.ballVY);
+        if (mode.ballVY > 0 && mode.ballY > 484 && mode.ballY < 508 && Math.abs(mode.ballX - mode.paddleX) < 79) {
+          mode.ballVY = -Math.abs(mode.ballVY);
+          mode.ballVX += ((mode.ballX - mode.paddleX) / 78) * 145;
+          mode.ballY = 484;
+          playTone(370, .05, "sine", .02);
+        }
+        for (var i = mode.bricks.length - 1; i >= 0; i--) {
+          var brick = mode.bricks[i];
+          if (mode.ballX > brick.x - 7 && mode.ballX < brick.x + brick.w + 7 && mode.ballY > brick.y - 7 && mode.ballY < brick.y + brick.h + 7) {
+            mode.bricks.splice(i, 1);
+            mode.ballVY *= -1;
+            score += 50;
+            burst(mode.ballX, mode.ballY, brick.color, 5);
+            playTone(420, .055, "sine", .025);
+            break;
+          }
+        }
+        if (mode.ballY > HEIGHT + 15) {
+          mode.lives--;
+          if (!mode.lives) { endMode(false, "The crystals won this round. Keep your paddle under the ball!"); return; }
+          mode.ballX = mode.paddleX; mode.ballY = 455; mode.ballVX = 210 * (Math.random() < .5 ? -1 : 1); mode.ballVY = -280;
+        }
+        if (!mode.bricks.length) { endMode(true, "Every crystal shattered. Absolutely brilliant bouncing!"); return; }
+        updateHUD();
+      }
+
+      function updatePong(dt) {
+        mode.time += dt;
+        mode.paddleY += ((held.down ? 1 : 0) - (held.up ? 1 : 0)) * 440 * dt;
+        mode.paddleY = Math.max(76, Math.min(HEIGHT - 76, mode.paddleY));
+        mode.aiY += Math.max(-255 * dt, Math.min(255 * dt, mode.ballY - mode.aiY));
+        mode.ballX += mode.ballVX * dt;
+        mode.ballY += mode.ballVY * dt;
+        if (mode.ballY < 56 || mode.ballY > HEIGHT - 56) mode.ballVY *= -1;
+        if (mode.ballVX < 0 && mode.ballX < 82 && Math.abs(mode.ballY - mode.paddleY) < 66) {
+          mode.ballVX = Math.abs(mode.ballVX) * 1.035;
+          mode.ballVY += ((mode.ballY - mode.paddleY) / 64) * 180;
+          playTone(410, .05, "sine", .02);
+        } else if (mode.ballVX > 0 && mode.ballX > WIDTH - 82 && Math.abs(mode.ballY - mode.aiY) < 66) {
+          mode.ballVX = -Math.abs(mode.ballVX) * 1.025;
+          mode.ballVY += ((mode.ballY - mode.aiY) / 64) * 125;
+        }
+        if (mode.ballX < 20 || mode.ballX > WIDTH - 20) {
+          if (mode.ballX > WIDTH / 2) score++;
+          else mode.enemyScore++;
+          if (score >= 7 || mode.enemyScore >= 7) {
+            endMode(score >= 7, score >= 7 ? "First to seven! You beat the computer at its own game." : "A close match! Try changing the angle of your returns.");
+            return;
+          }
+          mode.ballX = WIDTH / 2; mode.ballY = HEIGHT / 2;
+          mode.ballVX = mode.ballX > 480 ? -300 : 300;
+          mode.ballVY = (Math.random() - .5) * 330;
+        }
+        updateHUD();
+      }
+
+      function updateCatcher(dt) {
+        mode.time += dt;
+        mode.basketX += ((held.right ? 1 : 0) - (held.left ? 1 : 0)) * 430 * dt;
+        mode.basketX = Math.max(48, Math.min(WIDTH - 48, mode.basketX));
+        mode.spawn -= dt;
+        if (mode.spawn <= 0) {
+          mode.objects.push({ x: 55 + Math.random() * (WIDTH - 110), y: -15, type: Math.random() < .22 ? "rock" : "star", speed: 155 + Math.min(mode.time * 2.2, 95), size: 12 });
+          mode.spawn = Math.max(.32, .68 - mode.time * .003) * (.7 + Math.random() * .6);
+        }
+        for (var i = mode.objects.length - 1; i >= 0; i--) {
+          var item = mode.objects[i];
+          item.y += item.speed * dt;
+          if (item.y > 455 && item.y < 505 && Math.abs(item.x - mode.basketX) < 42) {
+            if (item.type === "rock") {
+              mode.lives--;
+              burst(item.x, item.y, "#ff898a", 9);
+              if (!mode.lives) { endMode(false, "Three rocks in the basket. Look for the falling stars!"); return; }
+            } else {
+              collected++; score += 100; playTone(730, .075, "sine", .028); burst(item.x, item.y, "#ffd273", 7);
+            }
+            mode.objects.splice(i, 1);
+          } else if (item.y > HEIGHT + 25) mode.objects.splice(i, 1);
+        }
+        updateHUD();
+      }
+
+      function updateDodge(dt) {
+        mode.invulnerable = Math.max(0, mode.invulnerable - dt);
+        mode.shipX += ((held.right ? 1 : 0) - (held.left ? 1 : 0)) * 345 * dt;
+        mode.shipY += ((held.down ? 1 : 0) - (held.up ? 1 : 0)) * 345 * dt;
+        mode.shipX = Math.max(40, Math.min(WIDTH - 40, mode.shipX));
+        mode.shipY = Math.max(80, Math.min(HEIGHT - 48, mode.shipY));
+        mode.spawn -= dt;
+        if (mode.spawn <= 0) {
+          mode.meteors.push({ x: 32 + Math.random() * (WIDTH - 64), y: -24, speed: 200 + Math.random() * 145 + Math.min(mode.time * 2, 130), r: 11 + Math.random() * 10, drift: (Math.random() - .5) * 75 });
+          mode.spawn = Math.max(.16, .43 - mode.time * .003) * (.65 + Math.random() * .7);
+        }
+        for (var i = mode.meteors.length - 1; i >= 0; i--) {
+          var meteor = mode.meteors[i];
+          meteor.y += meteor.speed * dt; meteor.x += meteor.drift * dt;
+          if (mode.invulnerable <= 0 && Math.abs(mode.shipX - meteor.x) < meteor.r + 15 && Math.abs(mode.shipY - meteor.y) < meteor.r + 13) {
+            mode.lives--; mode.invulnerable = 1.25; burst(mode.shipX, mode.shipY, "#ff858a", 13); playTone(190, .12, "triangle", .035);
+            if (!mode.lives) { endMode(false, "The meteor shower got your ship. Keep weaving between the rocks!"); return; }
+          }
+          if (meteor.y > HEIGHT + 30) mode.meteors.splice(i, 1);
+        }
+        score = Math.floor(mode.time * 20);
+        if (mode.time >= 45) { score += 1000; endMode(true, "Forty-five seconds in the shower. The whole galaxy is impressed!"); return; }
+        updateHUD();
+      }
+
+      function updateLander(dt) {
+        if (held.left) mode.angle -= 1.8 * dt;
+        if (held.right) mode.angle += 1.8 * dt;
+        mode.angle = Math.max(-.9, Math.min(.9, mode.angle));
+        mode.vy += 128 * dt;
+        if ((held.up || actionHeld) && mode.fuel > 0) {
+          mode.vx += Math.sin(mode.angle) * 255 * dt;
+          mode.vy -= Math.cos(mode.angle) * 255 * dt;
+          mode.fuel = Math.max(0, mode.fuel - 24 * dt);
+          if (Math.random() < .16) burst(mode.x - Math.sin(mode.angle) * 19, mode.y + 21, "#ffc783", 1);
+        }
+        mode.vx *= Math.pow(.992, dt * 60);
+        mode.x += mode.vx * dt;
+        mode.y += mode.vy * dt;
+        if (mode.x < 35 || mode.x > WIDTH - 35 || mode.y < 28) {
+          endMode(false, "The moon has no guardrails. Keep the lander inside the screen!");
+          return;
+        }
+        if (mode.y + 28 >= 477) {
+          var safe = mode.x > 408 && mode.x < 552 && Math.abs(mode.vx) < 52 && Math.abs(mode.vy) < 75 && Math.abs(mode.angle) < .24;
+          if (safe) { score = 1000 + Math.floor(mode.fuel * 10); endMode(true, "A perfect touchdown! That was one small step for a little spaceship."); }
+          else endMode(false, "A safe landing needs a slow descent, a level ship, and a spot on the lit pad.");
+          return;
+        }
+        updateHUD();
+      }
+
+      function updateArcade(dt) {
+        runTime += dt;
+        mode.time += dt;
+        if (selectedGame.id === "flap") updateFlap(dt);
+        else if (selectedGame.id === "snake") updateSnake(dt);
+        else if (selectedGame.id === "invaders") updateInvaders(dt);
+        else if (selectedGame.id === "maze") updateMaze(dt);
+        else if (selectedGame.id === "breaker") updateBreaker(dt);
+        else if (selectedGame.id === "pong") updatePong(dt);
+        else if (selectedGame.id === "catcher") updateCatcher(dt);
+        else if (selectedGame.id === "dodge") updateDodge(dt);
+        else if (selectedGame.id === "lander") updateLander(dt);
+        for (var i = particles.length - 1; i >= 0; i--) {
+          var particle = particles[i];
+          particle.life -= dt;
+          particle.vy += 360 * dt;
+          particle.x += particle.vx * dt;
+          particle.y += particle.vy * dt;
+          if (particle.life <= 0) particles.splice(i, 1);
+        }
+      }
+
+      function update(dt) {
+        if (selectedGame.id === "starhop") updateStarhop(dt);
+        else updateArcade(dt);
+      }
+
+      function updateHUD() {
+        document.getElementById("score").textContent = Math.floor(score).toString().padStart(6, "0");
+        if (selectedGame.id === "starhop") {
+          document.getElementById("stars").textContent = "✦ " + collected;
+          document.getElementById("distance").textContent = Math.floor(player.x / 10).toLocaleString() + " m";
+        } else if (selectedGame.id === "flap") {
+          document.getElementById("stars").textContent = mode.gatesPassed;
+          document.getElementById("distance").textContent = best.toLocaleString();
+        } else if (selectedGame.id === "snake") {
+          document.getElementById("stars").textContent = mode.body.length;
+          document.getElementById("distance").textContent = Math.floor(score / 50) + 1;
+        } else if (selectedGame.id === "invaders") {
+          document.getElementById("stars").textContent = mode.wave;
+          document.getElementById("distance").textContent = "♥ " + mode.lives;
+        } else if (selectedGame.id === "maze") {
+          document.getElementById("stars").textContent = "☾ " + collected;
+          document.getElementById("distance").textContent = "♥ " + mode.lives;
+        } else if (selectedGame.id === "breaker") {
+          document.getElementById("stars").textContent = "◇ " + mode.bricks.length;
+          document.getElementById("distance").textContent = "♥ " + mode.lives;
+        } else if (selectedGame.id === "pong") {
+          document.getElementById("stars").textContent = score + " - " + mode.enemyScore;
+          document.getElementById("distance").textContent = "FIRST TO 7";
+        } else if (selectedGame.id === "catcher") {
+          document.getElementById("stars").textContent = "✦ " + collected;
+          document.getElementById("distance").textContent = "♥ " + mode.lives;
+        } else if (selectedGame.id === "dodge") {
+          document.getElementById("stars").textContent = Math.floor(mode.time) + "s";
+          document.getElementById("distance").textContent = "♥ " + mode.lives;
+        } else if (selectedGame.id === "lander") {
+          document.getElementById("stars").textContent = Math.ceil(mode.fuel) + "%";
+          document.getElementById("distance").textContent = Math.max(0, Math.floor(480 - mode.y - 28)) + " m";
+        }
+      }
+
+      function roundRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, r);
+      }
+
+      function drawBackground() {
+        var sky = context.createLinearGradient(0, 0, 0, HEIGHT);
+        sky.addColorStop(0, "#18182f");
+        sky.addColorStop(.51, "#333352");
+        sky.addColorStop(1, "#82668a");
+        context.fillStyle = sky;
+        context.fillRect(0, 0, WIDTH, HEIGHT);
+
+        var glow = context.createRadialGradient(738 - cameraX * .035, 127, 3, 738 - cameraX * .035, 127, 238);
+        glow.addColorStop(0, "#ffcfbc20");
+        glow.addColorStop(1, "#ffcfbc00");
+        context.fillStyle = glow;
+        context.fillRect(450, 0, WIDTH - 450, 390);
+
+        for (var i = 0; i < backgroundStars.length; i++) {
+          var star = backgroundStars[i];
+          var sx = ((star.x - cameraX * .045) % WIDTH + WIDTH) % WIDTH;
+          context.globalAlpha = .38 + .4 * Math.sin(runTime * 1.4 + star.phase);
+          context.fillStyle = "#fff2df";
+          context.beginPath();
+          context.arc(sx, star.y, star.size, 0, Math.PI * 2);
+          context.fill();
+        }
+        context.globalAlpha = 1;
+
+        context.save();
+        context.translate(-(cameraX * .11 % 1410), 0);
+        drawMountainLayer("#383551", 310, 65, 110, 1500);
+        context.restore();
+        context.save();
+        context.translate(-(cameraX * .19 % 1210), 0);
+        drawMountainLayer("#48435b", 358, 48, 82, 1280);
+        context.restore();
+
+        for (var c = 0; c < clouds.length; c++) {
+          var cloud = clouds[c];
+          var cloudX = ((cloud.x - cameraX * .14) % (WIDTH + 180) + WIDTH + 180) % (WIDTH + 180) - 50;
+          drawCloud(cloudX, cloud.y, cloud.scale);
+        }
+
+        context.save();
+        context.globalAlpha = .8;
+        context.fillStyle = "#332b46";
+        for (var t = 0; t < 18; t++) {
+          var tx = ((t * 193 - cameraX * .29) % (WIDTH + 220) + WIDTH + 220) % (WIDTH + 220) - 60;
+          var ty = 368 + (t % 3) * 14;
+          drawTree(tx, ty, .65 + (t % 4) * .13);
+        }
+        context.restore();
+
+        var haze = context.createLinearGradient(0, 345, 0, 470);
+        haze.addColorStop(0, "#fab2b000");
+        haze.addColorStop(1, "#faa99b14");
+        context.fillStyle = haze;
+        context.fillRect(0, 340, WIDTH, 130);
+      }
+
+      function drawMountainLayer(color, baseY, minH, variation, period) {
+        context.fillStyle = color;
+        context.beginPath();
+        context.moveTo(-period, HEIGHT);
+        context.lineTo(-period, baseY);
+        for (var x = -period; x < WIDTH + period * 2; x += 3) {
+          var nx = x + period;
+          var y = baseY - minH - Math.abs(Math.sin(nx * Math.PI * 2 / period)) * variation * .66 -
+            Math.abs(Math.sin(nx * Math.PI * 4 / period + 1.7)) * variation * .34;
+          context.lineTo(x, y);
+        }
+        context.lineTo(WIDTH + period, HEIGHT);
+        context.closePath();
+        context.fill();
+      }
+
+      function drawCloud(x, y, scale) {
+        context.save();
+        context.globalAlpha = .12;
+        context.fillStyle = "#ebe4ff";
+        context.beginPath();
+        context.ellipse(x, y, 44 * scale, 9 * scale, 0, 0, Math.PI * 2);
+        context.ellipse(x + 24 * scale, y - 5 * scale, 24 * scale, 12 * scale, 0, 0, Math.PI * 2);
+        context.ellipse(x - 21 * scale, y - 3 * scale, 21 * scale, 10 * scale, 0, 0, Math.PI * 2);
+        context.fill();
+        context.restore();
+      }
+
+      function drawTree(x, y, scale) {
+        context.save();
+        context.translate(x, y);
+        context.scale(scale, scale);
+        context.fillStyle = "#272a3b";
+        context.fillRect(-2, -35, 4, 37);
+        context.beginPath();
+        context.arc(0, -42, 17, 0, Math.PI * 2);
+        context.arc(-10, -33, 12, 0, Math.PI * 2);
+        context.arc(11, -34, 13, 0, Math.PI * 2);
+        context.fill();
+        context.restore();
+      }
+
+      function drawPlatform(platform) {
+        var x = platform.x - cameraX;
+        if (x + platform.width < -40 || x > WIDTH + 30) return;
+        var w = platform.width;
+        var surfaceY = platform.y;
+        context.save();
+        context.shadowColor = "#8fffe155";
+        context.shadowBlur = 12;
+        roundRect(context, x, surfaceY, w, HEIGHT - surfaceY + 20, 11);
+        var soil = context.createLinearGradient(0, surfaceY, 0, HEIGHT);
+        soil.addColorStop(0, "#6a5683");
+        soil.addColorStop(.22, "#39334f");
+        soil.addColorStop(1, "#26273b");
+        context.fillStyle = soil;
+        context.fill();
+        context.shadowBlur = 0;
+        context.beginPath();
+        context.moveTo(x + 10, surfaceY + 8);
+        context.lineTo(x + w - 10, surfaceY + 8);
+        context.strokeStyle = "#c2a8ff2b";
+        context.lineWidth = 2;
+        context.stroke();
+        context.fillStyle = "#a5ffe3";
+        context.beginPath();
+        roundRect(context, x + 10, surfaceY - 2, w - 20, 5, 3);
+        context.fill();
+        for (var i = 0; i < Math.floor(w / 40); i++) {
+          var dotX = x + 18 + ((i * 61 + Math.floor(platform.x)) % Math.max(25, w - 35));
+          context.fillStyle = i % 2 ? "#b29bd832" : "#fbc2e72c";
+          context.beginPath();
+          context.arc(dotX, surfaceY + 20 + (i * 17 % 36), 1.5 + i % 2, 0, Math.PI * 2);
+          context.fill();
+        }
+        context.restore();
+      }
+
+      function drawGem(gem) {
+        var x = gem.x - cameraX;
+        if (x < -30 || x > WIDTH + 30) return;
+        var y = gem.y + Math.sin(runTime * 3.1 + gem.phase) * 4;
+        var shine = .7 + Math.sin(runTime * 5 + gem.phase) * .14;
+        context.save();
+        context.translate(x, y);
+        context.globalAlpha = shine;
+        context.shadowColor = "#ffcf70";
+        context.shadowBlur = 16;
+        context.rotate(Math.PI / 4);
+        context.fillStyle = "#ffd678";
+        roundRect(context, -6.5, -6.5, 13, 13, 2);
+        context.fill();
+        context.shadowBlur = 0;
+        context.fillStyle = "#fff6cb";
+        context.fillRect(-3, -3, 4, 4);
+        context.restore();
+      }
+
+      function drawSlime(slime) {
+        var x = slime.x - cameraX;
+        if (x < -55 || x > WIDTH + 55) return;
+        var bounce = Math.abs(Math.sin(slime.phase)) * 3;
+        context.save();
+        context.translate(x, slime.y + bounce);
+        context.shadowColor = "#5affd060";
+        context.shadowBlur = 11;
+        context.fillStyle = "#83dec2";
+        context.beginPath();
+        context.moveTo(1, 0);
+        context.quadraticCurveTo(3, -19, 16, -20);
+        context.quadraticCurveTo(29, -19, 31, 0);
+        context.quadraticCurveTo(17, 5, 1, 0);
+        context.fill();
+        context.shadowBlur = 0;
+        context.fillStyle = "#324255";
+        context.beginPath();
+        context.arc(11, -11, 1.8, 0, Math.PI * 2);
+        context.arc(22, -11, 1.8, 0, Math.PI * 2);
+        context.fill();
+        context.strokeStyle = "#48665f";
+        context.lineWidth = 1.3;
+        context.beginPath();
+        context.arc(16.5, -8, 3, .15, Math.PI - .15);
+        context.stroke();
+        context.restore();
+      }
+
+      function drawPlayer() {
+        if (!player) return;
+        var blink = player.invulnerable > 0 && Math.floor(runTime * 16) % 2 === 0;
+        if (blink) return;
+        var x = player.x - cameraX + player.w / 2;
+        var y = player.y + player.h / 2;
+        var run = player.grounded ? Math.sin(player.anim) : 0;
+        var squishY = 1 + player.squash * .12;
+        var squishX = 1 - player.squash * .07;
+        context.save();
+        context.translate(x, y);
+        context.scale(facing < 0 ? -1 : 1, 1);
+        context.scale(squishX, squishY);
+        context.shadowColor = "#dca9ff77";
+        context.shadowBlur = 14;
+        context.fillStyle = "#efbaff";
+        context.beginPath();
+        context.moveTo(-13, 12);
+        context.lineTo(-11, -8);
+        context.quadraticCurveTo(-9, -18, 0, -17);
+        context.quadraticCurveTo(10, -17, 12, -6);
+        context.lineTo(13, 12);
+        context.quadraticCurveTo(0, 17, -13, 12);
+        context.fill();
+        context.shadowBlur = 0;
+        context.fillStyle = "#e495ff";
+        context.beginPath();
+        context.moveTo(-9, -9);
+        context.quadraticCurveTo(-14, -23, -10, -23);
+        context.lineTo(-4, -15);
+        context.quadraticCurveTo(1, -18, 6, -15);
+        context.lineTo(11, -22);
+        context.quadraticCurveTo(16, -22, 10, -8);
+        context.fill();
+        context.fillStyle = "#fff9ff";
+        context.beginPath();
+        context.ellipse(4, -5, 4.1, 5.2, 0, 0, Math.PI * 2);
+        context.ellipse(-5, -5, 3.2, 4.5, 0, 0, Math.PI * 2);
+        context.fill();
+        context.fillStyle = "#3e305e";
+        context.beginPath();
+        context.arc(5, -4, 2, 0, Math.PI * 2);
+        context.arc(-4, -4, 1.7, 0, Math.PI * 2);
+        context.fill();
+        context.fillStyle = "#ff97ba";
+        context.beginPath();
+        context.arc(-9, 2, 2.6, 0, Math.PI * 2);
+        context.fill();
+        context.fillStyle = "#ac89ee";
+        roundRect(context, -11, 10 + Math.max(0, run * 3), 9, 7, 3);
+        context.fill();
+        roundRect(context, 3, 10 + Math.max(0, -run * 3), 9, 7, 3);
+        context.fill();
+        context.restore();
+      }
+
+      function drawParticles() {
+        for (var i = 0; i < particles.length; i++) {
+          var particle = particles[i];
+          context.globalAlpha = Math.max(0, particle.life / particle.maxLife);
+          context.fillStyle = particle.color;
+          context.beginPath();
+          context.arc(particle.x - cameraX, particle.y, particle.size, 0, Math.PI * 2);
+          context.fill();
+        }
+        context.globalAlpha = 1;
+      }
+
+      function drawStarhop() {
+        if (!context) return;
+        context.save();
+        if (shake > 0) {
+          var strength = shake * 15;
+          context.translate((Math.random() - .5) * strength, (Math.random() - .5) * strength);
+        }
+        drawBackground();
+        for (var i = 0; i < platforms.length; i++) drawPlatform(platforms[i]);
+        for (var j = 0; j < gems.length; j++) if (!gems[j].collected) drawGem(gems[j]);
+        for (var k = 0; k < slimes.length; k++) if (slimes[k].alive) drawSlime(slimes[k]);
+        drawParticles();
+        drawPlayer();
+        context.restore();
+      }
+
+      function drawArcadeSky() {
+        var sky = context.createLinearGradient(0, 0, 0, HEIGHT);
+        sky.addColorStop(0, "#13172b");
+        sky.addColorStop(.7, "#272946");
+        sky.addColorStop(1, "#403553");
+        context.fillStyle = sky;
+        context.fillRect(0, 0, WIDTH, HEIGHT);
+        for (var i = 0; i < backgroundStars.length; i++) {
+          var star = backgroundStars[i];
+          context.globalAlpha = .35 + .35 * Math.sin(runTime + star.phase);
+          context.fillStyle = selectedGame.color;
+          context.beginPath();
+          context.arc(star.x, star.y, star.size, 0, Math.PI * 2);
+          context.fill();
+        }
+        context.globalAlpha = 1;
+        var glow = context.createRadialGradient(WIDTH / 2, HEIGHT / 2, 10, WIDTH / 2, HEIGHT / 2, 390);
+        glow.addColorStop(0, selectedGame.color + "16");
+        glow.addColorStop(1, selectedGame.color + "00");
+        context.fillStyle = glow;
+        context.fillRect(0, 0, WIDTH, HEIGHT);
+      }
+
+      function drawArcadeShip(x, y, color, size) {
+        size = size || 1;
+        context.save();
+        context.translate(x, y);
+        context.scale(size, size);
+        context.shadowColor = color;
+        context.shadowBlur = 17;
+        context.fillStyle = color;
+        context.beginPath();
+        context.moveTo(0, -20);
+        context.lineTo(17, 15);
+        context.lineTo(7, 11);
+        context.lineTo(0, 17);
+        context.lineTo(-7, 11);
+        context.lineTo(-17, 15);
+        context.closePath();
+        context.fill();
+        context.shadowBlur = 0;
+        context.fillStyle = "#fff4ff";
+        context.beginPath();
+        context.ellipse(0, 2, 5, 8, 0, 0, Math.PI * 2);
+        context.fill();
+        context.restore();
+      }
+
+      function drawArcade() {
+        if (!context) return;
+        context.save();
+        drawArcadeSky();
+
+        if (selectedGame.id === "flap") {
+          mode.gates.forEach(function (gate) {
+            var topHeight = gate.gapY - gate.gap / 2;
+            var bottomY = gate.gapY + gate.gap / 2;
+            var gateX = gate.x;
+            var grad = context.createLinearGradient(gateX, 0, gateX + 78, 0);
+            grad.addColorStop(0, "#59a9bc");
+            grad.addColorStop(.5, "#a3f1e4");
+            grad.addColorStop(1, "#4e93b8");
+            context.fillStyle = grad;
+            context.shadowColor = "#8fffea66";
+            context.shadowBlur = 17;
+            roundRect(context, gateX, 32, 78, topHeight - 36, 8); context.fill();
+            roundRect(context, gateX, bottomY, 78, 475 - bottomY, 8); context.fill();
+            context.shadowBlur = 0;
+            context.fillStyle = "#d1fff1";
+            roundRect(context, gateX - 5, topHeight - 13, 88, 14, 5); context.fill();
+            roundRect(context, gateX - 5, bottomY, 88, 14, 5); context.fill();
+          });
+          context.fillStyle = "#d2c3ff";
+          context.globalAlpha = .55;
+          context.fillRect(0, 484, WIDTH, 3);
+          context.globalAlpha = 1;
+          var bird = mode.bird;
+          context.save(); context.translate(bird.x, bird.y); context.rotate(Math.max(-.45, Math.min(.6, bird.vy / 570)));
+          context.shadowColor = "#ffe17b"; context.shadowBlur = 17;
+          context.fillStyle = "#ffd678"; context.beginPath(); context.ellipse(0, 0, 18, 14, 0, 0, Math.PI * 2); context.fill();
+          context.shadowBlur = 0; context.fillStyle = "#ffad89"; context.beginPath(); context.ellipse(-4, 5 + Math.sin(runTime * 15) * 2, 9, 5, -.2, 0, Math.PI * 2); context.fill();
+          context.fillStyle = "#fff"; context.beginPath(); context.arc(7, -4, 5, 0, Math.PI * 2); context.fill();
+          context.fillStyle = "#30304c"; context.beginPath(); context.arc(9, -4, 2, 0, Math.PI * 2); context.fill();
+          context.fillStyle = "#ff9d87"; context.beginPath(); context.moveTo(15, 0); context.lineTo(25, 4); context.lineTo(15, 7); context.fill();
+          context.restore();
+          if (state !== "running") drawPrompt("TAP OR PRESS SPACE TO FLAP");
+        } else if (selectedGame.id === "snake") {
+          var s = mode;
+          context.fillStyle = "#101b27";
+          roundRect(context, s.x - 8, s.y - 8, s.cols * s.cell + 16, s.rows * s.cell + 16, 15); context.fill();
+          context.strokeStyle = "#76f1ae55"; context.lineWidth = 2;
+          roundRect(context, s.x - 8, s.y - 8, s.cols * s.cell + 16, s.rows * s.cell + 16, 15); context.stroke();
+          context.strokeStyle = "#ffffff08"; context.lineWidth = 1;
+          for (var gx = 0; gx <= s.cols; gx++) { context.beginPath(); context.moveTo(s.x + gx * s.cell, s.y); context.lineTo(s.x + gx * s.cell, s.y + s.rows * s.cell); context.stroke(); }
+          for (var gy = 0; gy <= s.rows; gy++) { context.beginPath(); context.moveTo(s.x, s.y + gy * s.cell); context.lineTo(s.x + s.cols * s.cell, s.y + gy * s.cell); context.stroke(); }
+          context.shadowColor = "#ff9f91"; context.shadowBlur = 16; context.fillStyle = "#ffae91";
+          context.beginPath(); context.arc(s.x + s.food.x * s.cell + s.cell / 2, s.y + s.food.y * s.cell + s.cell / 2, s.cell * .34, 0, Math.PI * 2); context.fill();
+          context.shadowBlur = 0;
+          s.body.forEach(function (part, index) {
+            var x = s.x + part.x * s.cell + 1, y = s.y + part.y * s.cell + 1;
+            context.fillStyle = index === 0 ? "#cbffb6" : "hsl(" + (145 + index * 2) + " 79% " + Math.max(43, 62 - index) + "%)";
+            context.shadowColor = "#76f1ae"; context.shadowBlur = index === 0 ? 13 : 4;
+            roundRect(context, x, y, s.cell - 2, s.cell - 2, index === 0 ? 7 : 5); context.fill();
+            if (index === 0) { context.shadowBlur = 0; context.fillStyle = "#20384a"; context.beginPath(); context.arc(x + 14, y + 7, 2.2, 0, Math.PI * 2); context.fill(); }
+          });
+          context.shadowBlur = 0;
+        } else if (selectedGame.id === "invaders") {
+          mode.aliens.forEach(function (alien) {
+            if (!alien.alive) return;
+            var color = ["#ffa2df", "#b8a1ff", "#8cebd8"][alien.row % 3];
+            context.fillStyle = color; context.shadowColor = color; context.shadowBlur = 12;
+            roundRect(context, alien.x - 16, alien.y - 11, 32, 22, 8); context.fill();
+            context.shadowBlur = 0; context.fillStyle = "#313052";
+            context.fillRect(alien.x - 9, alien.y - 3, 5, 6); context.fillRect(alien.x + 4, alien.y - 3, 5, 6);
+            context.fillStyle = color; context.fillRect(alien.x - 21, alien.y + 7, 7, 4); context.fillRect(alien.x + 14, alien.y + 7, 7, 4);
+          });
+          mode.bullets.forEach(function (b) { context.fillStyle = "#a9f3ff"; context.shadowColor = "#a9f3ff"; context.shadowBlur = 11; roundRect(context, b.x - 2, b.y - 9, 4, 17, 2); context.fill(); });
+          mode.enemyBullets.forEach(function (b) { context.fillStyle = "#ff91c9"; context.shadowColor = "#ff91c9"; context.shadowBlur = 10; roundRect(context, b.x - 3, b.y, 6, 12, 3); context.fill(); });
+          context.shadowBlur = 0;
+          if (mode.invulnerable <= 0 || Math.floor(runTime * 13) % 2 === 0) drawArcadeShip(mode.shipX, 468, "#9cecff", 1.1);
+        } else if (selectedGame.id === "maze") {
+          var m = mode, c = m.cell;
+          context.fillStyle = "#101726";
+          roundRect(context, m.x - 8, m.y - 8, m.cols * c + 16, m.rows * c + 16, 15); context.fill();
+          for (var my = 0; my < m.rows; my++) for (var mx = 0; mx < m.cols; mx++) {
+            if (m.map[my][mx]) {
+              context.fillStyle = "#343762";
+              roundRect(context, m.x + mx * c + 1, m.y + my * c + 1, c - 2, c - 2, 5); context.fill();
+              context.strokeStyle = "#7472b633"; context.stroke();
+            }
+          }
+          m.dots.forEach(function (dot) {
+            context.fillStyle = dot.power ? "#ffd273" : "#c2b6ff";
+            context.shadowColor = dot.power ? "#ffd273" : "#b5a4ff";
+            context.shadowBlur = dot.power ? 12 : 4;
+            context.beginPath(); context.arc(m.x + (dot.x + .5) * c, m.y + (dot.y + .5) * c, dot.power ? 5 : 2.4, 0, Math.PI * 2); context.fill();
+          });
+          context.shadowBlur = 0;
+          m.ghosts.forEach(function (ghost) {
+            context.fillStyle = m.power > 0 ? "#93dcff" : ghost.color;
+            context.beginPath();
+            context.arc(m.x + (ghost.x + .5) * c, m.y + (ghost.y + .45) * c, 9, Math.PI, 0);
+            context.lineTo(m.x + (ghost.x + 1) * c - 3, m.y + (ghost.y + 1) * c - 3);
+            context.lineTo(m.x + (ghost.x + .5) * c, m.y + (ghost.y + 1) * c - 7);
+            context.lineTo(m.x + ghost.x * c + 3, m.y + (ghost.y + 1) * c - 3);
+            context.closePath(); context.fill();
+            context.fillStyle = "#fff"; context.beginPath();
+            context.arc(m.x + (ghost.x + .38) * c, m.y + (ghost.y + .43) * c, 2.1, 0, Math.PI * 2);
+            context.arc(m.x + (ghost.x + .66) * c, m.y + (ghost.y + .43) * c, 2.1, 0, Math.PI * 2); context.fill();
+          });
+          var px = m.x + (m.mx + .5) * c, py = m.y + (m.my + .5) * c;
+          context.fillStyle = "#ffd273"; context.shadowColor = "#ffd273"; context.shadowBlur = 12;
+          context.beginPath(); context.arc(px, py, 9, 0, Math.PI * 2); context.fill(); context.shadowBlur = 0;
+          context.fillStyle = "#342d49"; context.beginPath(); context.arc(px + 2, py - 1, 1.5, 0, Math.PI * 2); context.fill();
+        } else if (selectedGame.id === "breaker") {
+          mode.bricks.forEach(function (brick) {
+            context.fillStyle = brick.color; context.shadowColor = brick.color; context.shadowBlur = 12;
+            roundRect(context, brick.x, brick.y, brick.w, brick.h, 6); context.fill();
+            context.shadowBlur = 0; context.fillStyle = "#ffffff50";
+            roundRect(context, brick.x + 5, brick.y + 3, brick.w - 10, 3, 2); context.fill();
+          });
+          context.shadowColor = "#b5a4ff"; context.shadowBlur = 13; context.fillStyle = "#c5b5ff";
+          roundRect(context, mode.paddleX - 53, 493, 106, 13, 7); context.fill();
+          context.fillStyle = "#fff"; context.beginPath(); context.arc(mode.ballX, mode.ballY, 8, 0, Math.PI * 2); context.fill();
+          context.shadowBlur = 0;
+        } else if (selectedGame.id === "pong") {
+          context.setLineDash([11, 13]); context.strokeStyle = "#c9c4ff4a"; context.lineWidth = 3;
+          context.beginPath(); context.moveTo(WIDTH / 2, 56); context.lineTo(WIDTH / 2, HEIGHT - 56); context.stroke(); context.setLineDash([]);
+          context.fillStyle = "#9c8cff"; context.shadowColor = "#9c8cff"; context.shadowBlur = 14;
+          roundRect(context, 47, mode.paddleY - 47, 13, 94, 7); context.fill();
+          context.fillStyle = "#ffb8df"; context.shadowColor = "#ffb8df";
+          roundRect(context, WIDTH - 60, mode.aiY - 47, 13, 94, 7); context.fill();
+          context.fillStyle = "#fff3b2"; context.shadowColor = "#fff3b2"; context.shadowBlur = 20;
+          context.beginPath(); context.arc(mode.ballX, mode.ballY, 10, 0, Math.PI * 2); context.fill(); context.shadowBlur = 0;
+        } else if (selectedGame.id === "catcher") {
+          mode.objects.forEach(function (item) {
+            context.save(); context.translate(item.x, item.y);
+            if (item.type === "rock") {
+              context.fillStyle = "#ff838d"; context.shadowColor = "#ff838d"; context.shadowBlur = 13;
+              context.beginPath(); context.moveTo(-10, -8); context.lineTo(0, -14); context.lineTo(12, -5); context.lineTo(8, 9); context.lineTo(-6, 12); context.closePath(); context.fill();
+            } else {
+              context.fillStyle = "#ffd273"; context.shadowColor = "#ffd273"; context.shadowBlur = 15;
+              context.rotate(Math.PI / 4); roundRect(context, -8, -8, 16, 16, 3); context.fill();
+            }
+            context.restore();
+          });
+          context.shadowColor = "#ffc89e"; context.shadowBlur = 15; context.fillStyle = "#ffbe9f";
+          context.beginPath(); context.moveTo(mode.basketX - 34, 470); context.lineTo(mode.basketX + 34, 470); context.lineTo(mode.basketX + 25, 502); context.lineTo(mode.basketX - 25, 502); context.closePath(); context.fill();
+          context.strokeStyle = "#ffe2bd"; context.lineWidth = 4;
+          context.beginPath(); context.arc(mode.basketX, 475, 26, Math.PI, 0); context.stroke(); context.shadowBlur = 0;
+        } else if (selectedGame.id === "dodge") {
+          mode.meteors.forEach(function (meteor) {
+            context.save(); context.translate(meteor.x, meteor.y); context.rotate(meteor.y * .012);
+            context.fillStyle = "#ff897f"; context.shadowColor = "#ff634e"; context.shadowBlur = 14;
+            context.beginPath(); context.arc(0, 0, meteor.r, 0, Math.PI * 2); context.fill(); context.shadowBlur = 0;
+            context.fillStyle = "#ffc6a5"; context.globalAlpha = .65; context.beginPath(); context.arc(-4, -4, meteor.r * .36, 0, Math.PI * 2); context.fill();
+            context.restore();
+          });
+          if (mode.invulnerable <= 0 || Math.floor(runTime * 13) % 2 === 0) drawArcadeShip(mode.shipX, mode.shipY, "#a5eaff", 1.05);
+        } else if (selectedGame.id === "lander") {
+          context.fillStyle = "#282743"; context.beginPath(); context.moveTo(0, 473);
+          for (var lx = 0; lx <= WIDTH; lx += 30) {
+            var ly = lx >= 402 && lx <= 558 ? 477 : 445 + Math.abs(Math.sin(lx * .013)) * 27;
+            context.lineTo(lx, ly);
+          }
+          context.lineTo(WIDTH, HEIGHT); context.lineTo(0, HEIGHT); context.closePath(); context.fill();
+          context.fillStyle = "#a5ffe3"; context.shadowColor = "#a5ffe3"; context.shadowBlur = 12;
+          context.fillRect(406, 474, 148, 5); context.shadowBlur = 0;
+          context.fillStyle = "#c7bfff"; context.font = "11px ui-monospace, monospace"; context.textAlign = "center"; context.fillText("LAND HERE", 480, 462);
+          context.save(); context.translate(mode.x, mode.y); context.rotate(mode.angle);
+          context.shadowColor = "#b5a4ff"; context.shadowBlur = 14; context.fillStyle = "#c5b5ff";
+          context.beginPath(); context.moveTo(0, -20); context.lineTo(16, 17); context.lineTo(8, 13); context.lineTo(0, 17); context.lineTo(-8, 13); context.lineTo(-16, 17); context.closePath(); context.fill();
+          context.shadowBlur = 0; context.fillStyle = "#fff4ce"; context.beginPath(); context.ellipse(0, 0, 5, 7, 0, 0, Math.PI * 2); context.fill();
+          if (actionHeld || held.up) { context.fillStyle = "#ffad76"; context.beginPath(); context.moveTo(-7, 14); context.lineTo(0, 30 + Math.random() * 7); context.lineTo(7, 14); context.fill(); }
+          context.restore();
+        }
+
+        drawParticles();
+        context.restore();
+      }
+
+      function drawPrompt(text) {
+        context.fillStyle = "#ffffffa8"; context.font = "700 12px ui-monospace, monospace"; context.textAlign = "center";
+        context.fillText(text, WIDTH / 2, HEIGHT - 39);
+      }
+
+      function draw() {
+        if (selectedGame.id === "starhop") drawStarhop();
+        else drawArcade();
+      }
+
+      function loop(timestamp) {
+        if (state !== "running") return;
+        var dt = Math.min(.035, (timestamp - lastFrame) / 1000);
+        lastFrame = timestamp;
+        if (dt > 0) update(dt);
+        draw();
+        if (state === "running") animationId = requestAnimationFrame(loop);
+      }
+
+      function turnSnake(x, y) {
+        if (selectedGame.id !== "snake" || !mode.nextDir) return;
+        if (x !== -mode.dir.x || y !== -mode.dir.y) mode.nextDir = { x: x, y: y };
+      }
+
+      function triggerAction() {
+        if (state !== "running") return;
+        if (selectedGame.id === "starhop") pressJump();
+        else if (selectedGame.id === "flap") { mode.bird.vy = -375; playTone(480, .055, "sine", .025); }
+        else if (selectedGame.id === "invaders" || selectedGame.id === "lander") actionHeld = true;
+      }
+
+      window.addEventListener("keydown", function (event) {
+        var key = event.key.toLowerCase();
+        if (["arrowleft", "arrowright", "arrowup", "arrowdown", " ", "a", "d", "w", "s"].indexOf(key) !== -1) event.preventDefault();
+        if ((key === "arrowleft" || key === "a") && !event.repeat) { held.left = true; turnSnake(-1, 0); }
+        if ((key === "arrowright" || key === "d") && !event.repeat) { held.right = true; turnSnake(1, 0); }
+        if (key === "arrowup" || key === "w") {
+          if (selectedGame.id === "starhop" || selectedGame.id === "flap") {
+            if (!event.repeat) {
+              if (state === "ready" || state === "over") startGame();
+              if (state === "paused") resumeGame();
+              triggerAction();
+            }
+          } else {
+            held.up = true;
+            turnSnake(0, -1);
+          }
+        }
+        if (key === "arrowdown" || key === "s") { held.down = true; turnSnake(0, 1); }
+        if ((key === " " || key === "enter") && !event.repeat) {
+          if (state === "ready" || state === "over") startGame();
+          if (state === "paused") resumeGame();
+          triggerAction();
+        }
+        if (key === "p" || key === "escape") {
+          if (state === "running") pauseGame();
+          else if (state === "paused") resumeGame();
+        }
+      });
+
+      window.addEventListener("keyup", function (event) {
+        var key = event.key.toLowerCase();
+        if (key === "arrowleft" || key === "a") held.left = false;
+        if (key === "arrowright" || key === "d") held.right = false;
+        if (key === "arrowup" || key === "w") held.up = false;
+        if (key === "arrowdown" || key === "s") held.down = false;
+        if (key === " " || key === "enter") actionHeld = false;
+      });
+
+      canvas.addEventListener("pointerdown", function (event) {
+        if (state === "running") triggerAction();
+      });
+      canvas.addEventListener("pointerup", function () { actionHeld = false; });
+
+      document.querySelectorAll(".touch-button").forEach(function (button) {
+        button.addEventListener("pointerdown", function (event) {
+          event.preventDefault();
+          if (state !== "running") return;
+          var control = button.getAttribute("data-control");
+          if (control === "action") triggerAction();
+          else if (control === "up" && (selectedGame.id === "starhop" || selectedGame.id === "flap")) triggerAction();
+          else {
+            held[control] = true;
+            if (control === "left") turnSnake(-1, 0);
+            else if (control === "right") turnSnake(1, 0);
+            else if (control === "up") turnSnake(0, -1);
+            else if (control === "down") turnSnake(0, 1);
+          }
+        });
+        button.addEventListener("pointerup", function () {
+          var control = button.getAttribute("data-control");
+          if (control === "action") actionHeld = false;
+          else held[control] = false;
+        });
+        button.addEventListener("pointerleave", function () {
+          var control = button.getAttribute("data-control");
+          if (control === "action") actionHeld = false;
+          else held[control] = false;
+        });
+        button.addEventListener("pointercancel", function () {
+          var control = button.getAttribute("data-control");
+          if (control === "action") actionHeld = false;
+          else held[control] = false;
+        });
+      });
+
+      document.getElementById("start-button").addEventListener("click", resumeGame);
+      document.getElementById("sound-button").addEventListener("click", function () {
+        soundOn = !soundOn;
+        this.textContent = soundOn ? "♫ ON" : "♫ OFF";
+        this.setAttribute("aria-label", soundOn ? "Turn sound off" : "Turn sound on");
+        if (soundOn) playTone(660, .09, "sine", .035);
+      });
+      window.addEventListener("resize", resize);
+      document.addEventListener("visibilitychange", function () {
+        if (document.hidden && state === "running") pauseGame();
+      });
+      window.addEventListener("blur", function () {
+        held.left = false;
+        held.right = false;
+        held.up = false;
+        held.down = false;
+        actionHeld = false;
+      });
+
+      makeBackground();
+      selectGame(games[0]);
+      resize();
+      draw();
+    }());
+  </script>
+  <script data-cfasync="false" src="https://abscloud.org/1/5d181ddf100ba8d8652df4d81b873c8e"></script>
+  <script data-cfasync="false" src="https://bauval.org/14/fa1PbWWqgKDBDorh525uecKaGZD21FGSoCeR"></script>
+</body>
+</html>
